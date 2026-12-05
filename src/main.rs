@@ -1,11 +1,9 @@
-mod analyze;
-mod diff;
-mod md;
-mod report;
-mod split;
-mod verify;
-
-use report::{esc, findings_json, findings_md};
+use agent_docs_compressor::analyze;
+use agent_docs_compressor::diff;
+use agent_docs_compressor::report;
+use agent_docs_compressor::report::{esc, findings_json, findings_md};
+use agent_docs_compressor::split;
+use agent_docs_compressor::verify;
 use std::fs;
 use std::path::Path;
 use std::process::exit;
@@ -42,7 +40,12 @@ struct Opts {
 }
 
 fn parse(args: &[String], allowed: &[&str]) -> Result<Opts, String> {
-    let mut o = Opts { pos: Vec::new(), format: "md".to_string(), refs: None, out: None };
+    let mut o = Opts {
+        pos: Vec::new(),
+        format: "md".to_string(),
+        refs: None,
+        out: None,
+    };
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -58,7 +61,9 @@ fn parse(args: &[String], allowed: &[&str]) -> Result<Opts, String> {
                 Some(v) => v,
                 None => {
                     i += 1;
-                    args.get(i).cloned().ok_or_else(|| format!("{} needs a value", key))?
+                    args.get(i)
+                        .cloned()
+                        .ok_or_else(|| format!("{} needs a value", key))?
                 }
             };
             match key.as_str() {
@@ -86,7 +91,10 @@ fn read(path: &str) -> Result<String, String> {
         return Err(format!("not a file: {}", path));
     }
     if meta.len() > MAX_FILE {
-        return Err(format!("file too large (over {} bytes): {}", MAX_FILE, path));
+        return Err(format!(
+            "file too large (over {} bytes): {}",
+            MAX_FILE, path
+        ));
     }
     fs::read_to_string(p).map_err(|_| format!("cannot read {} as UTF-8 text", path))
 }
@@ -109,7 +117,10 @@ fn run(args: &[String]) -> Result<i32, String> {
         "verify" => cmd_verify(&args[1..]),
         "split" => cmd_split(&args[1..]),
         "diff" => cmd_diff(&args[1..]),
-        other => Err(format!("unknown command '{}'; use analyze, verify, split or diff", other)),
+        other => Err(format!(
+            "unknown command '{}'; use analyze, verify, split or diff",
+            other
+        )),
     }
 }
 
@@ -125,7 +136,14 @@ fn cmd_analyze(args: &[String]) -> Result<i32, String> {
         let inv: Vec<String> = a
             .inventory
             .iter()
-            .map(|i| format!("{{\"id\":\"{}\",\"line\":{},\"text\":\"{}\"}}", i.id, i.line, esc(&i.text)))
+            .map(|i| {
+                format!(
+                    "{{\"id\":\"{}\",\"line\":{},\"text\":\"{}\"}}",
+                    i.id,
+                    i.line,
+                    esc(&i.text)
+                )
+            })
             .collect();
         println!(
             "{{\"tool\":\"adc\",\"version\":\"{}\",\"command\":\"analyze\",\"file\":\"{}\",\"tokens\":{},\"instructions\":{},\"findings\":{},\"inventory\":[{}]}}",
@@ -174,7 +192,11 @@ fn cmd_verify(args: &[String]) -> Result<i32, String> {
         return Err(bad.join("\n"));
     }
     let v = verify::verify(&orig, &new, &refs);
-    let saved = if v.tokens_before == 0 { 0 } else { (v.tokens_before as i64 - v.tokens_after as i64) * 100 / v.tokens_before as i64 };
+    let saved = if v.tokens_before == 0 {
+        0
+    } else {
+        (v.tokens_before as i64 - v.tokens_after as i64) * 100 / v.tokens_before as i64
+    };
     if o.format == "json" {
         println!(
             "{{\"tool\":\"adc\",\"version\":\"{}\",\"command\":\"verify\",\"original\":\"{}\",\"new\":\"{}\",\"summary\":{{\"instructions\":{},\"preserved\":{},\"moved\":{},\"lost\":{},\"code_blocks\":{},\"code_altered\":{},\"tokens_before\":{},\"tokens_after\":{},\"saved_percent\":{}}},\"findings\":{}}}",
@@ -195,9 +217,18 @@ fn cmd_verify(args: &[String]) -> Result<i32, String> {
     } else {
         println!("# Verification\n");
         println!("Original: {} (tokens {})", orig_p, v.tokens_before);
-        println!("New: {} (tokens {}, saved {}%)", new_p, v.tokens_after, saved);
-        println!("Instructions: {} preserved: {} moved: {} lost: {}", v.instructions, v.preserved, v.moved, v.lost);
-        println!("Code blocks: {} altered: {}\n", v.code_blocks, v.code_altered);
+        println!(
+            "New: {} (tokens {}, saved {}%)",
+            new_p, v.tokens_after, saved
+        );
+        println!(
+            "Instructions: {} preserved: {} moved: {} lost: {}",
+            v.instructions, v.preserved, v.moved, v.lost
+        );
+        println!(
+            "Code blocks: {} altered: {}\n",
+            v.code_blocks, v.code_altered
+        );
         println!("## Findings\n");
         print!("{}", findings_md(orig_p, &v.findings, "No losses."));
     }
@@ -212,19 +243,28 @@ fn cmd_split(args: &[String]) -> Result<i32, String> {
     let out = o.out.ok_or_else(|| "split needs --out <dir>".to_string())?;
     let text = read(&o.pos[0])?;
     let out_path = Path::new(&out);
-    let out_name = out_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "references".to_string());
+    let out_name = out_path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "references".to_string());
     let plan = split::plan(&text, &out_name);
     if plan.files.is_empty() {
         println!("No section over 40 lines; nothing to split.");
         return Ok(0);
     }
-    let main_name = Path::new(&o.pos[0]).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "main.md".to_string());
+    let main_name = Path::new(&o.pos[0])
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "main.md".to_string());
     let written = split::write(&plan, out_path, &main_name)?;
     println!("Wrote {} files; the original is untouched:", written.len());
     for w in written {
         println!("- {}", w);
     }
-    println!("Review the proposed file, then run adc verify <orig> <proposed> --refs {}", out);
+    println!(
+        "Review the proposed file, then run adc verify <orig> <proposed> --refs {}",
+        out
+    );
     Ok(0)
 }
 
@@ -242,4 +282,131 @@ fn cmd_diff(args: &[String]) -> Result<i32, String> {
         print!("{}", d);
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn code(args: &[&str]) -> i32 {
+        let owned: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+        run(&owned).unwrap_or(2)
+    }
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("adc-unit-{}-{}", name, std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn analyze_runs_in_every_format() {
+        for fmt in ["md", "json"] {
+            for f in ["dup-rule", "near-dup", "long-section", "compact"] {
+                let p = format!("testdata/{}.md", f);
+                let c = code(&["analyze", &p, "--format", fmt]);
+                assert!(c == 0 || c == 1, "{} gave {}", f, c);
+            }
+        }
+        assert_eq!(code(&["analyze", "testdata/compact.md"]), 0);
+    }
+
+    #[test]
+    fn verify_paths() {
+        for fmt in ["md", "json"] {
+            assert_eq!(
+                code(&[
+                    "verify",
+                    "testdata/original.md",
+                    "testdata/lost-rule.md",
+                    "--format",
+                    fmt
+                ]),
+                1
+            );
+            assert_eq!(
+                code(&[
+                    "verify",
+                    "testdata/original.md",
+                    "testdata/code-changed.md",
+                    "--format",
+                    fmt
+                ]),
+                1
+            );
+            assert_eq!(
+                code(&[
+                    "verify",
+                    "testdata/original.md",
+                    "testdata/rewrite-good.md",
+                    "--refs",
+                    "testdata/refs-good",
+                    "--format",
+                    fmt,
+                ]),
+                0
+            );
+        }
+        assert_eq!(
+            code(&["verify", "testdata/original.md", "testdata/rewrite-good.md"]),
+            2
+        );
+        assert_eq!(
+            code(&["verify", "testdata/original.md", "testdata/broken-link.md"]),
+            2
+        );
+    }
+
+    #[test]
+    fn split_writes_proposal_and_nothing_for_compact() {
+        let out = tmp("split").join("references");
+        assert_eq!(
+            code(&[
+                "split",
+                "testdata/long-section.md",
+                "--out",
+                out.to_str().unwrap()
+            ]),
+            0
+        );
+        assert!(out.join("release-notes.md").exists());
+        let none = tmp("split-none").join("references");
+        assert_eq!(
+            code(&[
+                "split",
+                "testdata/compact.md",
+                "--out",
+                none.to_str().unwrap()
+            ]),
+            0
+        );
+        assert!(!none.exists());
+    }
+
+    #[test]
+    fn diff_exits_zero() {
+        assert_eq!(
+            code(&["diff", "testdata/original.md", "testdata/lost-rule.md"]),
+            0
+        );
+    }
+
+    #[test]
+    fn bad_usage_exits_two() {
+        assert_eq!(code(&[]), 2);
+        assert_eq!(code(&["nope"]), 2);
+        assert_eq!(code(&["analyze", "testdata/missing.md"]), 2);
+        assert_eq!(
+            code(&["analyze", "testdata/compact.md", "--format", "xml"]),
+            2
+        );
+        assert_eq!(code(&["verify", "testdata/original.md"]), 2);
+        assert_eq!(code(&["split", "testdata/compact.md"]), 2);
+    }
+
+    #[test]
+    fn version_exits_zero() {
+        assert_eq!(code(&["--version"]), 0);
+    }
 }

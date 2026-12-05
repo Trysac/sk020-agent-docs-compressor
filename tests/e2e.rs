@@ -71,7 +71,15 @@ fn compact_file_is_clean() {
 
 #[test]
 fn good_rewrite_with_refs_is_clean_and_counts_moved() {
-    let (code, out, _) = run(&["verify", "testdata/original.md", "testdata/rewrite-good.md", "--refs", "testdata/refs-good", "--format", "json"]);
+    let (code, out, _) = run(&[
+        "verify",
+        "testdata/original.md",
+        "testdata/rewrite-good.md",
+        "--refs",
+        "testdata/refs-good",
+        "--format",
+        "json",
+    ]);
     assert_eq!(code, 0, "{}", out);
     assert!(out.contains("\"lost\":0"));
     assert!(out.contains("\"moved\":2"));
@@ -96,7 +104,12 @@ fn broken_link_is_an_error() {
 fn split_then_verify_round_trip_leaves_original_untouched() {
     let out_dir = tmp("split-out");
     let before = fs::read("testdata/long-section.md").unwrap();
-    let (code, out, _) = run(&["split", "testdata/long-section.md", "--out", out_dir.join("references").to_str().unwrap()]);
+    let (code, out, _) = run(&[
+        "split",
+        "testdata/long-section.md",
+        "--out",
+        out_dir.join("references").to_str().unwrap(),
+    ]);
     assert_eq!(code, 0, "{}", out);
     assert!(out.contains("original is untouched"));
     assert_eq!(before, fs::read("testdata/long-section.md").unwrap());
@@ -106,7 +119,13 @@ fn split_then_verify_round_trip_leaves_original_untouched() {
     let text = fs::read_to_string(&proposed).unwrap();
     assert!(text.contains("Details: [Release notes](references/release-notes.md)"));
     assert!(!text.contains("Release item 30"));
-    let (c2, o2, e2) = run(&["verify", "testdata/long-section.md", proposed.to_str().unwrap(), "--refs", refs.to_str().unwrap()]);
+    let (c2, o2, e2) = run(&[
+        "verify",
+        "testdata/long-section.md",
+        proposed.to_str().unwrap(),
+        "--refs",
+        refs.to_str().unwrap(),
+    ]);
     assert_eq!(c2, 0, "{}{}", o2, e2);
     assert!(o2.contains("No losses."));
 }
@@ -114,7 +133,12 @@ fn split_then_verify_round_trip_leaves_original_untouched() {
 #[test]
 fn split_with_nothing_long_writes_nothing() {
     let out_dir = tmp("split-none");
-    let (code, out, _) = run(&["split", "testdata/compact.md", "--out", out_dir.join("references").to_str().unwrap()]);
+    let (code, out, _) = run(&[
+        "split",
+        "testdata/compact.md",
+        "--out",
+        out_dir.join("references").to_str().unwrap(),
+    ]);
     assert_eq!(code, 0);
     assert!(out.contains("nothing to split"));
     assert!(!out_dir.join("references").exists());
@@ -134,7 +158,13 @@ fn diff_is_reproducible() {
 fn json_output_is_deterministic() {
     for a in [
         vec!["analyze", "testdata/dup-rule.md", "--format", "json"],
-        vec!["verify", "testdata/original.md", "testdata/lost-rule.md", "--format", "json"],
+        vec![
+            "verify",
+            "testdata/original.md",
+            "testdata/lost-rule.md",
+            "--format",
+            "json",
+        ],
     ] {
         let (_, x, _) = run(&a);
         let (_, y, _) = run(&a);
@@ -148,7 +178,10 @@ fn bad_usage_exits_two() {
     assert_eq!(run(&[]).0, 2);
     assert_eq!(run(&["nope"]).0, 2);
     assert_eq!(run(&["analyze", "testdata/missing.md"]).0, 2);
-    assert_eq!(run(&["analyze", "testdata/compact.md", "--format", "xml"]).0, 2);
+    assert_eq!(
+        run(&["analyze", "testdata/compact.md", "--format", "xml"]).0,
+        2
+    );
     assert_eq!(run(&["verify", "testdata/original.md"]).0, 2);
     assert_eq!(run(&["split", "testdata/compact.md"]).0, 2);
 }

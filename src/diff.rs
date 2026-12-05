@@ -13,7 +13,11 @@ fn script<'a>(a: &[&'a str], b: &[&'a str]) -> Vec<(Op, &'a str)> {
     let w = m + 1;
     for i in (0..n).rev() {
         for j in (0..m).rev() {
-            t[i * w + j] = if a[i] == b[j] { t[(i + 1) * w + j + 1] + 1 } else { t[(i + 1) * w + j].max(t[i * w + j + 1]) };
+            t[i * w + j] = if a[i] == b[j] {
+                t[(i + 1) * w + j + 1] + 1
+            } else {
+                t[(i + 1) * w + j].max(t[i * w + j + 1])
+            };
         }
     }
     let (mut i, mut j) = (0, 0);
@@ -51,7 +55,12 @@ pub fn unified(name_a: &str, name_b: &str, a: &str, b: &str) -> String {
     }
     const CTX: usize = 3;
     // indices of changed ops
-    let changed: Vec<usize> = ops.iter().enumerate().filter(|(_, (o, _))| *o != Op::Eq).map(|(i, _)| i).collect();
+    let changed: Vec<usize> = ops
+        .iter()
+        .enumerate()
+        .filter(|(_, (o, _))| *o != Op::Eq)
+        .map(|(i, _)| i)
+        .collect();
     // group into hunks of op ranges
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     for &c in &changed {

@@ -1,0 +1,17 @@
+# agent-docs-compressor
+
+> Compress SKILL.md, AGENTS.md and CLAUDE.md without losing instructions. `adc` finds redundancy, proposes moving long sections into `references/` (progressive disclosure) and verifies a rewrite: every instruction of the original must still be in the new file or in a linked reference, and every code block must be byte-identical. Deterministic, offline, no dependencies (Rust, std only). Rust crate `agent-docs-compressor` (binary `adc`), MIT licensed, edition 2021, standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): modules and their roles
+- [Usage](docs/usage.md): commands, flags and exit codes
+- [Rules](docs/rules.md): rule catalogue
+
+## Optional
+
+- [Testing](docs/TESTING.md): how the tests are organised
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history

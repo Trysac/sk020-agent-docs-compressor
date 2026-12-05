@@ -25,7 +25,10 @@ fn has(norm_text: &str, sents: &[String], target: &str) -> bool {
 }
 
 fn sentence_texts(text: &str) -> Vec<String> {
-    md::sentences(&md::lines(text)).into_iter().map(|s| s.text).collect()
+    md::sentences(&md::lines(text))
+        .into_iter()
+        .map(|s| s.text)
+        .collect()
 }
 
 pub fn verify(orig: &str, new: &str, refs: &[String]) -> Verification {
@@ -67,7 +70,10 @@ pub fn verify(orig: &str, new: &str, refs: &[String]) -> Verification {
                 rule: "SK020-R05",
                 sev: "high",
                 line: *line,
-                excerpt: format!("code block changed or missing: {}", clip(body.lines().next().unwrap_or(""), 70)),
+                excerpt: format!(
+                    "code block changed or missing: {}",
+                    clip(body.lines().next().unwrap_or(""), 70)
+                ),
                 fix: "copy the block back byte for byte".to_string(),
             });
         }
@@ -99,16 +105,30 @@ pub fn broken_links(new: &str, new_path: &Path, refs_dir: Option<&Path>) -> Vec<
                 Some(e) => e,
                 None => break,
             };
-            let target = tail[..end].split('#').next().unwrap_or("").trim().to_string();
+            let target = tail[..end]
+                .split('#')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
             rest = &tail[end..];
-            if target.is_empty() || target.contains("://") || target.starts_with("mailto:") || target.starts_with('/') {
+            if target.is_empty()
+                || target.contains("://")
+                || target.starts_with("mailto:")
+                || target.starts_with('/')
+            {
                 continue;
             }
             let direct: PathBuf = base.join(&target);
             let via_refs = refs_dir.and_then(|d| Path::new(&target).file_name().map(|n| d.join(n)));
             let ok = direct.exists() || via_refs.map(|p| p.exists()).unwrap_or(false);
             if !ok {
-                bad.push(format!("{}:{}: broken link {}", new_path.display(), l.no, target));
+                bad.push(format!(
+                    "{}:{}: broken link {}",
+                    new_path.display(),
+                    l.no,
+                    target
+                ));
             }
         }
     }
@@ -121,7 +141,9 @@ pub fn read_refs(dir: &Path) -> Result<Vec<String>, String> {
     files.sort();
     let mut out = Vec::new();
     for f in files {
-        out.push(fs::read_to_string(&f).map_err(|e| format!("cannot read {}: {}", f.display(), e))?);
+        out.push(
+            fs::read_to_string(&f).map_err(|e| format!("cannot read {}: {}", f.display(), e))?,
+        );
     }
     Ok(out)
 }
@@ -148,12 +170,19 @@ mod tests {
     #[test]
     fn identical_is_clean() {
         let v = verify(ORIG, ORIG, &[]);
-        assert_eq!((v.instructions, v.preserved, v.lost, v.code_altered), (2, 2, 0, 0));
+        assert_eq!(
+            (v.instructions, v.preserved, v.lost, v.code_altered),
+            (2, 2, 0, 0)
+        );
     }
 
     #[test]
     fn deleted_instruction_is_r06() {
-        let v = verify(ORIG, "# T\n\nAlways run the tests before commit.\n\n```sh\nmake test\n```\n", &[]);
+        let v = verify(
+            ORIG,
+            "# T\n\nAlways run the tests before commit.\n\n```sh\nmake test\n```\n",
+            &[],
+        );
         assert_eq!(v.lost, 1);
         assert_eq!(v.findings[0].rule, "SK020-R06");
         assert!(v.findings[0].excerpt.contains("I002"));
@@ -161,7 +190,11 @@ mod tests {
 
     #[test]
     fn moved_to_refs_counts_as_moved() {
-        let v = verify(ORIG, "# T\n\nAlways run the tests before commit.\n\n```sh\nmake test\n```\n", &["Never push to main.\n".to_string()]);
+        let v = verify(
+            ORIG,
+            "# T\n\nAlways run the tests before commit.\n\n```sh\nmake test\n```\n",
+            &["Never push to main.\n".to_string()],
+        );
         assert_eq!((v.preserved, v.moved, v.lost), (1, 1, 0));
     }
 
