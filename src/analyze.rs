@@ -44,7 +44,10 @@ pub fn analyze(text: &str) -> Analysis {
                 sev: "medium",
                 line: ins.line,
                 excerpt: clip(&ins.text, 90),
-                fix: format!("merge with the same instruction at line {} and delete this copy", first),
+                fix: format!(
+                    "merge with the same instruction at line {} and delete this copy",
+                    first
+                ),
             });
             continue;
         }
@@ -63,7 +66,10 @@ pub fn analyze(text: &str) -> Analysis {
                 sev: "low",
                 line: ins.line,
                 excerpt: clip(&ins.text, 90),
-                fix: format!("near duplicate of line {}; keep one wording and merge", k.line),
+                fix: format!(
+                    "near duplicate of line {}; keep one wording and merge",
+                    k.line
+                ),
             });
         }
         seen.insert(key, ins.line);
@@ -76,8 +82,15 @@ pub fn analyze(text: &str) -> Analysis {
             rule: "SK020-R03",
             sev: "medium",
             line: s.start,
-            excerpt: format!("section \"{}\" has {} lines", clip(&s.title, 50), s.body_lines()),
-            fix: format!("move to references/{}.md and link it from the main file (adc split)", md::slug(&s.title)),
+            excerpt: format!(
+                "section \"{}\" has {} lines",
+                clip(&s.title, 50),
+                s.body_lines()
+            ),
+            fix: format!(
+                "move to references/{}.md and link it from the main file (adc split)",
+                md::slug(&s.title)
+            ),
         });
     }
 
@@ -94,7 +107,11 @@ pub fn analyze(text: &str) -> Analysis {
         }
     }
     findings.sort_by(|a, b| (a.line, a.rule).cmp(&(b.line, b.rule)));
-    Analysis { tokens: md::tokens(text.len()), inventory, findings }
+    Analysis {
+        tokens: md::tokens(text.len()),
+        inventory,
+        findings,
+    }
 }
 
 #[cfg(test)]
@@ -133,13 +150,15 @@ mod tests {
 
     #[test]
     fn filler_is_r04_but_instruction_is_not() {
-        let a = analyze("Welcome to the project!\nHappy coding.\nUse the layout in this document.\n");
+        let a =
+            analyze("Welcome to the project!\nHappy coding.\nUse the layout in this document.\n");
         assert_eq!(rules(&a), vec!["SK020-R04", "SK020-R04"]);
     }
 
     #[test]
     fn compact_file_has_no_findings() {
-        let a = analyze("# Rules\n\n- Use tabs.\n- Run tests before commit.\n- Never push to main.\n");
+        let a =
+            analyze("# Rules\n\n- Use tabs.\n- Run tests before commit.\n- Never push to main.\n");
         assert!(a.findings.is_empty());
         assert_eq!(a.inventory.len(), 3);
         assert_eq!(a.inventory[0].id, "I001");

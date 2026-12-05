@@ -57,7 +57,10 @@ pub fn findings_md(file: &str, fs: &[Finding], none: &str) -> String {
     }
     let mut o = String::new();
     for f in fs {
-        o.push_str(&format!("- {} [{}] {}:{}: {}\n  Fix: {}\n", f.rule, f.sev, file, f.line, f.excerpt, f.fix));
+        o.push_str(&format!(
+            "- {} [{}] {}:{}: {}\n  Fix: {}\n",
+            f.rule, f.sev, file, f.line, f.excerpt, f.fix
+        ));
     }
     o
 }

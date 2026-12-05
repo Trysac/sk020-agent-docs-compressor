@@ -32,7 +32,11 @@ pub fn lines(text: &str) -> Vec<Line> {
             }
             _ => {}
         }
-        out.push(Line { no: i + 1, text: raw.to_string(), code });
+        out.push(Line {
+            no: i + 1,
+            text: raw.to_string(),
+            code,
+        });
     }
     out
 }
@@ -119,7 +123,12 @@ pub fn sections(ls: &[Line]) -> Vec<Section> {
         while end > *no && ls[end - 1].text.trim().is_empty() {
             end -= 1;
         }
-        out.push(Section { level: *level, title: title.clone(), start: *no, end });
+        out.push(Section {
+            level: *level,
+            title: title.clone(),
+            start: *no,
+            end,
+        });
     }
     out
 }
@@ -196,7 +205,12 @@ fn split_sentences(s: &str) -> Vec<String> {
         if !next_ok {
             continue;
         }
-        let last = cur.trim_end_matches(|x: char| ".!?;".contains(x)).rsplit(' ').next().unwrap_or("").to_lowercase();
+        let last = cur
+            .trim_end_matches(|x: char| ".!?;".contains(x))
+            .rsplit(' ')
+            .next()
+            .unwrap_or("")
+            .to_lowercase();
         if *c == '.' && (last.len() <= 1 || matches!(last.as_str(), "e.g" | "i.e" | "etc" | "vs")) {
             continue;
         }
@@ -205,7 +219,10 @@ fn split_sentences(s: &str) -> Vec<String> {
     if !cur.trim().is_empty() {
         out.push(cur);
     }
-    out.into_iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()
+    out.into_iter()
+        .map(|x| x.trim().to_string())
+        .filter(|x| !x.is_empty())
+        .collect()
 }
 
 /// Sentences of prose lines (no code, headings, tables or blank lines).
@@ -213,25 +230,133 @@ pub fn sentences(ls: &[Line]) -> Vec<Sentence> {
     let mut out = Vec::new();
     for l in ls {
         let t = l.text.trim();
-        if l.code || t.is_empty() || t.starts_with('#') || t.starts_with('|') || t.starts_with("---") || t.starts_with("<!--") {
+        if l.code
+            || t.is_empty()
+            || t.starts_with('#')
+            || t.starts_with('|')
+            || t.starts_with("---")
+            || t.starts_with("<!--")
+        {
             continue;
         }
         let body = strip_marker(t).replace("**", "").replace("__", "");
         for s in split_sentences(&body) {
-            out.push(Sentence { line: l.no, text: s });
+            out.push(Sentence {
+                line: l.no,
+                text: s,
+            });
         }
     }
     out
 }
 
 const IMPERATIVES: &[&str] = &[
-    "activate", "add", "always", "answer", "apply", "ask", "avoid", "be", "build", "call", "check", "choose", "clean", "commit", "confirm", "create", "define", "delete", "do", "document", "don't", "dont", "ensure", "explain", "finish", "fix", "follow", "format", "generate", "give", "handle", "ignore", "include", "install", "keep", "limit", "list", "load", "log", "make", "mark", "merge", "move", "name", "never", "open", "pass", "prefer", "print", "prioritize", "provide", "push", "put", "read", "record", "refactor", "reject", "remember", "remove", "rename", "replace", "reply", "report", "require", "resolve", "respond", "return", "review", "run", "save", "search", "select", "send", "set", "show", "skip", "split", "start", "stay", "stop", "store", "take", "test", "treat", "trigger", "try", "update", "use", "validate", "verify", "wait", "write",
+    "activate",
+    "add",
+    "always",
+    "answer",
+    "apply",
+    "ask",
+    "avoid",
+    "be",
+    "build",
+    "call",
+    "check",
+    "choose",
+    "clean",
+    "commit",
+    "confirm",
+    "create",
+    "define",
+    "delete",
+    "do",
+    "document",
+    "don't",
+    "dont",
+    "ensure",
+    "explain",
+    "finish",
+    "fix",
+    "follow",
+    "format",
+    "generate",
+    "give",
+    "handle",
+    "ignore",
+    "include",
+    "install",
+    "keep",
+    "limit",
+    "list",
+    "load",
+    "log",
+    "make",
+    "mark",
+    "merge",
+    "move",
+    "name",
+    "never",
+    "open",
+    "pass",
+    "prefer",
+    "print",
+    "prioritize",
+    "provide",
+    "push",
+    "put",
+    "read",
+    "record",
+    "refactor",
+    "reject",
+    "remember",
+    "remove",
+    "rename",
+    "replace",
+    "reply",
+    "report",
+    "require",
+    "resolve",
+    "respond",
+    "return",
+    "review",
+    "run",
+    "save",
+    "search",
+    "select",
+    "send",
+    "set",
+    "show",
+    "skip",
+    "split",
+    "start",
+    "stay",
+    "stop",
+    "store",
+    "take",
+    "test",
+    "treat",
+    "trigger",
+    "try",
+    "update",
+    "use",
+    "validate",
+    "verify",
+    "wait",
+    "write",
 ];
-const MODALS: &[&str] = &[" must ", " should ", " never ", " always ", " do not ", " shall "];
-const CONDITIONAL: &[&str] = &["if", "when", "before", "after", "once", "unless", "for", "on", "while", "whenever"];
+const MODALS: &[&str] = &[
+    " must ", " should ", " never ", " always ", " do not ", " shall ",
+];
+const CONDITIONAL: &[&str] = &[
+    "if", "when", "before", "after", "once", "unless", "for", "on", "while", "whenever",
+];
 
 fn first_word(s: &str) -> String {
-    s.split_whitespace().next().unwrap_or("").trim_matches(|c: char| !c.is_alphanumeric() && c != '\'').to_lowercase()
+    s.split_whitespace()
+        .next()
+        .unwrap_or("")
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != '\'')
+        .to_lowercase()
 }
 
 fn starts_imperative(s: &str) -> bool {
@@ -264,7 +389,22 @@ pub fn is_instruction(s: &str) -> bool {
 }
 
 const FILLER: &[&str] = &[
-    "welcome to", "this document", "this file", "this guide", "thank you", "thanks for", "hope this", "feel free", "happy coding", "in this section", "as you may know", "as you know", "the following", "below you will find", "we hope", "enjoy",
+    "welcome to",
+    "this document",
+    "this file",
+    "this guide",
+    "thank you",
+    "thanks for",
+    "hope this",
+    "feel free",
+    "happy coding",
+    "in this section",
+    "as you may know",
+    "as you know",
+    "the following",
+    "below you will find",
+    "we hope",
+    "enjoy",
 ];
 
 pub fn is_filler(s: &str) -> bool {
@@ -285,14 +425,18 @@ pub fn instructions(ls: &[Line]) -> Vec<Instr> {
     let mut out = Vec::new();
     for s in sentences(ls) {
         if is_instruction(&s.text) {
-            out.push(Instr { id: format!("I{:03}", out.len() + 1), line: s.line, text: s.text });
+            out.push(Instr {
+                id: format!("I{:03}", out.len() + 1),
+                line: s.line,
+                text: s.text,
+            });
         }
     }
     out
 }
 
 pub fn tokens(bytes: usize) -> usize {
-    (bytes + 3) / 4
+    bytes.div_ceil(4)
 }
 
 fn stem(w: &str) -> &str {
@@ -305,7 +449,11 @@ fn stem(w: &str) -> &str {
 
 fn features(s: &str) -> BTreeSet<String> {
     let norm = normalize(s);
-    let words: Vec<&str> = norm.split(' ').filter(|w| !w.is_empty()).map(stem).collect();
+    let words: Vec<&str> = norm
+        .split(' ')
+        .filter(|w| !w.is_empty())
+        .map(stem)
+        .collect();
     let mut set = BTreeSet::new();
     for w in &words {
         set.insert(w.to_string());
@@ -355,7 +503,9 @@ mod tests {
     fn imperative_detection() {
         assert!(is_instruction("Always run the tests before you commit."));
         assert!(is_instruction("Please use tabs for indentation."));
-        assert!(is_instruction("When the build fails, run the linter first."));
+        assert!(is_instruction(
+            "When the build fails, run the linter first."
+        ));
         assert!(is_instruction("The agent must not push to main."));
         assert!(!is_instruction("This project is a small web app."));
         assert!(!is_instruction("Welcome to the project!"));
@@ -379,7 +529,12 @@ mod tests {
 
     #[test]
     fn similarity_scores() {
-        assert!(similarity("Always run the full test suite before you commit any change to main.", "Always run the full test suite before you commit any changes to main.") >= 0.8);
+        assert!(
+            similarity(
+                "Always run the full test suite before you commit any change to main.",
+                "Always run the full test suite before you commit any changes to main."
+            ) >= 0.8
+        );
         assert!(similarity("Use tabs.", "Never push to main.") < 0.3);
     }
 

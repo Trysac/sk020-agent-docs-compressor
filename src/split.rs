@@ -32,7 +32,10 @@ pub fn plan(text: &str, out_name: &str) -> Plan {
             proposed.push('\n');
         }
         proposed.push('\n');
-        proposed.push_str(&format!("Details: [{}]({}/{}.md)\n", s.title, out_name, slug));
+        proposed.push_str(&format!(
+            "Details: [{}]({}/{}.md)\n",
+            s.title, out_name, slug
+        ));
         // section file keeps the heading and the body byte for byte
         let mut body = String::new();
         for l in &lines[s.start - 1..s.end] {
