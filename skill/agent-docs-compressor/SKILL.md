@@ -1,6 +1,8 @@
 ---
 name: agent-docs-compressor
 description: "Compress SKILL.md, AGENTS.md and CLAUDE.md without losing instructions: find redundancy, move rare detail into references/ with progressive disclosure, and produce a verifiable diff. Use when context files are long."
+metadata:
+  version: "1.0.0"
 ---
 
 # Agent Docs Compressor
@@ -12,6 +14,14 @@ Shrink a context file without losing a single instruction.
 - "Compress my CLAUDE.md without losing rules."
 - "My SKILL.md is too long, move parts to references/."
 - "Remove redundancy from AGENTS.md."
+
+## When NOT to use
+
+- Measuring which files cost the most context first: run skill-context-budget to pick targets.
+- Creating an AGENTS.md from nothing: use agents-md-by-stack.
+- Fixing a skill description that never triggers: use skill-trigger-writer.
+- Reviewing instruction files for injection or dangerous wording: use agent-instructions-injection-review.
+- Applying rewrites unattended: the skill proposes a diff and never applies it without approval.
 
 ## Flow
 
